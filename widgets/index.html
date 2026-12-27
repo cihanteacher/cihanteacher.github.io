@@ -1,0 +1,2170 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Widget'lar" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Widget'lar — Mobil Pano</title>
+  <style>
+    :root {
+      --bg-grad: linear-gradient(155deg, #0f172a 0%, #1e1b4b 48%, #0f172a 100%);
+      --card-rgb: 251, 252, 254;
+      --border-rgb: 218, 225, 236;
+      --surface: rgba(241, 245, 249, 0.85);
+      --surface-strong: rgba(226, 232, 240, 0.9);
+      --divider: rgba(148, 163, 184, 0.30);
+      --text: #0f172a;
+      --text-2: #475569;
+      --text-muted: #7d8ca0;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.14);
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --shadow: rgba(15, 23, 42, 0.22);
+      --radius: 20px;
+    }
+
+    body.dark {
+      --card-rgb: 28, 32, 42;
+      --border-rgb: 71, 85, 105;
+      --surface: rgba(44, 51, 66, 0.72);
+      --surface-strong: rgba(58, 67, 86, 0.85);
+      --divider: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --text-2: #bac6d6;
+      --text-muted: #8291a8;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.18);
+      --red: #f87171;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --shadow: rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-grad) fixed;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 430px;
+      margin: 0 auto;
+      padding: calc(env(safe-area-inset-top, 10px) + 8px) 12px calc(env(safe-area-inset-bottom, 16px) + 18px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.2px;
+    }
+
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #3b82f6, #a855f7, #ec4899);
+      padding: 2px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5px;
+    }
+
+    .brand-icon span {
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .top-btn {
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .top-btn:active { opacity: 0.75; transform: scale(0.97); }
+
+    /* Bento Grid */
+    .widgets-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .widget-card {
+      --w-op: 0.92;
+      background: rgba(var(--card-rgb), var(--w-op));
+      border: 1px solid rgba(var(--border-rgb), calc(0.75 * var(--w-op)));
+      border-radius: var(--radius);
+      padding: 12px 13px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, calc(0.16 * var(--w-op)));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .widget-card.hidden { display: none; }
+
+    .w-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 6px;
+    }
+
+    .w-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .w-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .w-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      border: none;
+      background: var(--surface);
+      color: var(--text-2);
+      height: 24px;
+      min-width: 24px;
+      padding: 0 7px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .icon-btn:active { opacity: 0.7; }
+
+    /* 1. Clock Widget */
+    .clock-body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .clock-body.vertical {
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .analog-wrap {
+      width: 114px;
+      height: 114px;
+      flex-shrink: 0;
+    }
+
+    .digital-wrap {
+      text-align: center;
+      flex: 1;
+    }
+
+    .digital-time {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .clock-body.digital-only .digital-time {
+      font-size: 48px;
+    }
+
+    .digital-date {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-top: 4px;
+    }
+
+    /* 2. Weather Widget */
+    .weather-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .weather-hero {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .weather-temp {
+      font-size: 32px;
+      font-weight: 300;
+      line-height: 1;
+      color: var(--text);
+    }
+
+    .weather-desc {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .weather-range {
+      font-size: 10.5px;
+      color: var(--text-2);
+    }
+
+    .weather-city-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .weather-metrics, .weather-forecast {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .weather-metrics { margin-bottom: 7px; }
+
+    .mini-box {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 5px 6px;
+      text-align: center;
+    }
+
+    .mini-box .lbl {
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    .mini-box .val {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 1px;
+    }
+
+    .fc-icon {
+      display: flex;
+      justify-content: center;
+      margin: 2px 0;
+    }
+
+    /* 3. Gold & Markets Widget */
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: -4px;
+      margin-bottom: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .status-dot.live { background: #10b981; }
+    .status-dot.err { background: #ef4444; }
+
+    .market-head, .market-row {
+      display: grid;
+      grid-template-columns: 1.2fr 0.95fr 0.95fr;
+      align-items: center;
+    }
+
+    .market-head {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--divider);
+      margin-bottom: 2px;
+    }
+
+    .market-head span:nth-child(2), .market-head span:nth-child(3),
+    .market-row .buy, .market-row .sell {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .market-row {
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 11.5px;
+    }
+
+    .market-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .m-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .m-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      font-size: 9.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .market-row .buy { color: var(--text-2); }
+    .market-row .sell { font-weight: 700; color: var(--text); }
+    .up { color: var(--green) !important; }
+    .down { color: var(--red) !important; }
+
+    /* 4. Calendar Widget (iPhone Style) */
+    .cal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .cal-month {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #ef4444;
+      letter-spacing: 0.3px;
+    }
+
+    .cal-sub {
+      font-size: 10px;
+      color: var(--text-2);
+    }
+
+    .cal-weekdays, .cal-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+    }
+
+    .cal-weekdays {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-2);
+      margin-bottom: 3px;
+    }
+
+    .cal-weekdays span:nth-child(6), .cal-weekdays span:nth-child(7) {
+      color: var(--text-muted);
+    }
+
+    .cal-cell {
+      position: relative;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .cal-num {
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .cal-cell.weekend .cal-num { color: var(--text-muted); }
+    .cal-cell.today .cal-num { background: #ef4444; color: #fff; font-weight: 800; }
+    .cal-cell.selected:not(.today) .cal-num {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      font-weight: 700;
+    }
+
+    .cal-dot {
+      position: absolute;
+      bottom: 1px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .cal-cell.today .cal-dot { background: #fff; }
+
+    .cal-note-box {
+      margin-top: 6px;
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 6px 9px;
+    }
+
+    .cal-note-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .cal-note-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 11.5px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .cal-popup {
+      position: fixed;
+      z-index: 900;
+      max-width: 240px;
+      background: rgba(var(--card-rgb), 0.98);
+      border: 1px solid rgba(var(--border-rgb), 0.9);
+      border-radius: 12px;
+      padding: 8px 11px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+      display: none;
+    }
+
+    .cal-popup .p-date {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #ef4444;
+      margin-bottom: 2px;
+    }
+
+    .cal-popup .p-text {
+      font-size: 11.5px;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    /* 5. Timer & Stopwatch Widget */
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 3px;
+      margin-bottom: 8px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      padding: 5px 0;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .timer-digits {
+      font-size: 50px;
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      margin: 4px 0 6px;
+    }
+
+    .timer-digits.ringing { color: #ef4444; animation: pulse 0.8s infinite alternate; }
+    @keyframes pulse { from { opacity: 1; } to { opacity: 0.45; } }
+
+    .prog-track {
+      height: 6px;
+      border-radius: 3px;
+      background: var(--surface);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .prog-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent);
+      border-radius: 3px;
+      transition: width 0.1s linear;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 6px;
+    }
+
+    .btn-row.three { grid-template-columns: 1.3fr 1fr 1fr; }
+
+    .pill-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .pill-btn.primary { background: var(--accent); color: #fff; }
+    .pill-btn.danger { background: #dc2626; color: #fff; width: 100%; margin-bottom: 8px; }
+    .pill-btn:active { opacity: 0.8; }
+
+    .alarm-info {
+      text-align: center;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .laps-box {
+      margin-top: 8px;
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 6px 9px;
+      max-height: 92px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .lap-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      padding: 2px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lap-row span:first-child { color: var(--text-muted); }
+    .lap-row span:last-child { font-weight: 700; color: var(--text); }
+
+    /* 6. Notes Widget */
+    .note-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .note-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: var(--surface);
+      color: var(--text-2);
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+
+    .note-tab.active { color: var(--text); }
+
+    .note-editor-card {
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(254, 240, 138, 0.25);
+    }
+
+    .note-accent-bar { height: 3.5px; background: #f59e0b; }
+
+    .note-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 3px;
+      padding: 4px 6px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .fmt-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      min-width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+
+    .fmt-btn:active, .fmt-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .fmt-sep {
+      width: 1px;
+      height: 14px;
+      background: var(--divider);
+      margin: 0 2px;
+    }
+
+    .fmt-size-lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-2);
+      min-width: 18px;
+      text-align: center;
+    }
+
+    .fmt-select {
+      border: none;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 10.5px;
+      font-weight: 600;
+      border-radius: 6px;
+      height: 22px;
+      padding: 0 4px;
+      max-width: 82px;
+      outline: none;
+    }
+
+    .note-content {
+      min-height: 96px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text);
+      outline: none;
+      word-break: break-word;
+    }
+
+    .note-content:empty:before {
+      content: "Notunuzu buraya yazın...";
+      color: var(--text-muted);
+    }
+
+    .note-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+    }
+
+    .color-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .c-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      padding: 2px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .c-dot span {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      display: block;
+    }
+
+    /* Modals / Bottom Sheets */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 1000;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .sheet {
+      width: 100%;
+      max-width: 430px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: rgba(var(--card-rgb), 0.98);
+      color: var(--text);
+      border-radius: 22px 22px 0 0;
+      padding: 16px 16px calc(env(safe-area-inset-bottom, 16px) + 16px);
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .sheet-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .sheet-sec {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      margin: 12px 0 6px;
+    }
+
+    .sheet-card {
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .set-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .set-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    .set-row input[type="text"], .set-row input[type="number"] {
+      border: 1px solid var(--divider);
+      background: rgba(var(--card-rgb), 0.9);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .city-results {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .city-item {
+      border: none;
+      background: rgba(var(--card-rgb), 0.85);
+      color: var(--text);
+      text-align: left;
+      padding: 7px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid var(--divider);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="dark">
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-icon"><span></span><span></span><span></span><span></span></div>
+        <span>Widget'lar</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="top-btn" id="btnThemeToggle" title="Tema Değiştir">☀️ / 🌙</button>
+        <button class="top-btn" id="btnRefreshAll" title="Verileri Yenile">↻</button>
+        <button class="top-btn" id="btnOpenSettings">⚙ Ayarlar</button>
+      </div>
+    </div>
+
+    <div class="widgets-grid">
+      <!-- 1. CLOCK WIDGET -->
+      <section class="widget-card" id="w-clock" data-widget="clock">
+        <div class="w-header">
+          <div class="w-title-wrap"><span class="w-title">Saat</span></div>
+          <div class="w-actions">
+            <button class="icon-btn" id="btnClockMode" title="Görünüm Değiştir">◷ Mod</button>
+            <input type="color" id="quickClockColor" title="Dijital Saat Rengi" style="width:24px;height:24px;border:none;background:none;padding:0;cursor:pointer;" />
+          </div>
+        </div>
+        <div class="clock-body" id="clockBody">
+          <div class="analog-wrap" id="analogWrap">
+            <svg viewBox="0 0 120 120" width="114" height="114" id="analogSvg"></svg>
+          </div>
+          <div class="digital-wrap" id="digitalWrap">
+            <div class="digital-time" id="digitalTime">00:00:00</div>
+            <div class="digital-date" id="digitalDate">—</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. WEATHER WIDGET -->
+      <section class="widget-card" id="w-weather" data-widget="weather">
+        <div class="w-header">
+          <div class="w-title-wrap">
+            <span class="w-title">Hava Durumu</span>
+            <span class="weather-city-badge" id="wCity">İstanbul</span>
+          </div>
+          <div class="w-actions">
+            <span id="wUpdated" style="font-size:10px;color:var(--text-muted);margin-right:4px;">Yükleniyor...</span>
+            <button class="icon-btn" id="btnWeatherRefresh">↻</button>
+          </div>
+        </div>
+        <div class="weather-top">
+          <div class="weather-hero">
+            <div id="wMainIcon" style="width:48px;height:48px;"></div>
+            <div>
+              <div class="weather-temp" id="wTemp">--°</div>
+              <div class="weather-desc" id="wDesc">Yükleniyor...</div>
+              <div class="weather-range" id="wRange">Y: --°  D: --°</div>
+            </div>
+          </div>
+        </div>
+        <div class="weather-metrics">
+          <div class="mini-box"><div class="lbl">Hissedilen</div><div class="val" id="wFeels">--°</div></div>
+          <div class="mini-box"><div class="lbl">Nem</div><div class="val" id="wHum">--%</div></div>
+          <div class="mini-box"><div class="lbl">Rüzgar</div><div class="val" id="wWind">-- km/s</div></div>
+        </div>
+        <div class="weather-forecast" id="wForecast"></div>
+      </section>
+
+      <!-- 3. GOLD & MARKETS WIDGET -->
+      <section class="widget-card" id="w-gold" data-widget="gold">
+        <div class="w-header">
+          <div class="w-title-wrap"><span class="w-title">Altın &amp; Piyasalar</span></div>
+          <div class="w-actions">
+            <button class="icon-btn" id="btnGoldRefresh">↻</button>
+          </div>
+        </div>
+        <div class="status-strip">
+          <span class="status-dot" id="goldDot"></span>
+          <span id="goldStatus">Yükleniyor...</span>
+        </div>
+        <div class="market-head"><span>ÜRÜN</span><span>ALIŞ</span><span>SATIŞ</span></div>
+        <div class="market-row">
+          <span class="m-name"><span class="m-badge" style="background:#fef3c7;color:#b45309;">Ç</span>Çeyrek <span id="tr-ceyrek"></span></span>
+          <span class="buy" id="buy-ceyrek">—</span>
+          <span class="sell" id="sell-ceyrek">—</span>
+        </div>
+        <div class="market-row">
+          <span class="m-name"><span class="m-badge" style="background:#fef3c7;color:#a16207;">24</span>24 Ayar <span id="tr-g24"></span></span>
+          <span class="buy" id="buy-g24">—</span>
+          <span class="sell" id="sell-g24">—</span>
+        </div>
+        <div class="market-row">
+          <span class="m-name"><span class="m-badge" style="background:#dcfce7;color:#15803d;">$</span>Dolar <span id="tr-usd"></span></span>
+          <span class="buy" id="buy-usd">—</span>
+          <span class="sell" id="sell-usd">—</span>
+        </div>
+        <div class="market-row">
+          <span class="m-name"><span class="m-badge" style="background:#dbeafe;color:#1d4ed8;">€</span>Euro <span id="tr-eur"></span></span>
+          <span class="buy" id="buy-eur">—</span>
+          <span class="sell" id="sell-eur">—</span>
+        </div>
+        <div class="market-row">
+          <span class="m-name"><span class="m-badge" style="background:#ede9fe;color:#6d28d9;">B</span>BIST 100 <span id="tr-bist"></span></span>
+          <span class="buy" id="buy-bist">—</span>
+          <span class="sell" id="sell-bist">—</span>
+        </div>
+      </section>
+
+      <!-- 4. CALENDAR WIDGET (iPhone Style) -->
+      <section class="widget-card" id="w-calendar" data-widget="calendar">
+        <div class="cal-top">
+          <div>
+            <div class="cal-month" id="calMonthYear">ARALIK 2026</div>
+            <div class="cal-sub" id="calTodaySub">—</div>
+          </div>
+          <div class="w-actions">
+            <button class="icon-btn" id="calPrev">‹</button>
+            <button class="icon-btn" id="calTodayBtn">Bugün</button>
+            <button class="icon-btn" id="calNext">›</button>
+          </div>
+        </div>
+        <div class="cal-weekdays">
+          <span>Pt</span><span>Sa</span><span>Ça</span><span>Pe</span><span>Cu</span><span>Ct</span><span>Pz</span>
+        </div>
+        <div class="cal-days" id="calDays"></div>
+        <div class="cal-note-box">
+          <div class="cal-note-lbl" id="calSelLbl">Seçili gün · Not</div>
+          <input class="cal-note-input" id="calNoteInput" type="text" maxlength="120" placeholder="Bu gün için kısa hatırlatma yazın..." />
+        </div>
+      </section>
+
+      <!-- 5. TIMER & STOPWATCH WIDGET -->
+      <section class="widget-card" id="w-timer" data-widget="timer">
+        <div class="w-header">
+          <div class="w-title-wrap">
+            <span class="w-title">Sayaç &amp; Kronometre</span>
+            <button class="icon-btn" id="btnTimerSettings">⚙ Ayarlar</button>
+          </div>
+        </div>
+        <div class="seg-tabs">
+          <button class="seg-btn active" id="tabCd">Geri Sayım</button>
+          <button class="seg-btn" id="tabSw">Kronometre</button>
+        </div>
+
+        <div id="panelCd">
+          <div class="timer-digits" id="cdDigits">05:00</div>
+          <div class="prog-track"><div class="prog-fill" id="cdProg"></div></div>
+          <button class="pill-btn danger" id="btnStopAlarm" style="display:none;">🔕 Alarmı Durdur</button>
+          <div class="btn-row">
+            <button class="pill-btn primary" id="btnCdToggle">Başlat</button>
+            <button class="pill-btn" id="btnCdReset">Sıfırla</button>
+          </div>
+          <div class="alarm-info" id="alarmInfo">🔔 Varsayılan alarm sesi (20 sn)</div>
+        </div>
+
+        <div id="panelSw" style="display:none;">
+          <div class="timer-digits" id="swDigits" style="font-size:40px;">00:00.00</div>
+          <div class="btn-row three">
+            <button class="pill-btn primary" id="btnSwToggle">Başlat</button>
+            <button class="pill-btn" id="btnSwLap">Tur</button>
+            <button class="pill-btn" id="btnSwReset">Sıfırla</button>
+          </div>
+          <div class="laps-box" id="lapsBox"></div>
+        </div>
+      </section>
+
+      <!-- 6. NOTES WIDGET -->
+      <section class="widget-card" id="w-notes" data-widget="notes">
+        <div class="w-header">
+          <div class="w-title-wrap"><span class="w-title">Notlar</span></div>
+          <div class="w-actions">
+            <button class="icon-btn" id="btnNoteAdd" title="Yeni Not">+</button>
+            <button class="icon-btn" id="btnNoteDel" title="Notu Sil">🗑</button>
+          </div>
+        </div>
+        <div class="note-tabs" id="noteTabs" style="display:none;"></div>
+        <div class="note-editor-card" id="noteEditorCard">
+          <div class="note-accent-bar" id="noteAccentBar"></div>
+          <div class="note-toolbar">
+            <button class="fmt-btn" data-cmd="bold"><b>B</b></button>
+            <button class="fmt-btn" data-cmd="italic"><i>I</i></button>
+            <button class="fmt-btn" data-cmd="underline"><u>U</u></button>
+            <button class="fmt-btn" data-cmd="strikeThrough"><s>S</s></button>
+            <span class="fmt-sep"></span>
+            <button class="fmt-btn" id="btnFontDec">−</button>
+            <span class="fmt-size-lbl" id="lblFontSize">14</span>
+            <button class="fmt-btn" id="btnFontInc">+</button>
+            <span class="fmt-sep"></span>
+            <input type="color" id="noteTextColor" value="#f1f5f9" title="Yazı Rengi" style="width:22px;height:22px;border:none;background:none;padding:0;cursor:pointer;" />
+            <select class="fmt-select" id="noteFontSelect" title="Yazı Tipi">
+              <option value="-apple-system, Segoe UI, sans-serif">Varsayılan</option>
+              <option value="Arial, sans-serif">Arial</option>
+              <option value="Georgia, serif">Georgia</option>
+              <option value="Verdana, sans-serif">Verdana</option>
+              <option value="'Times New Roman', serif">Times</option>
+              <option value="'Comic Sans MS', cursive">Comic Sans</option>
+              <option value="'Courier New', monospace">Courier</option>
+            </select>
+          </div>
+          <div class="note-content" id="noteContent" contenteditable="true" spellcheck="false"></div>
+        </div>
+        <div class="note-footer">
+          <div class="color-dots" id="noteColorDots"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Calendar Hover/Tap Note Popup -->
+  <div class="cal-popup" id="calPopup">
+    <div class="p-date" id="calPopDate"></div>
+    <div class="p-text" id="calPopText"></div>
+  </div>
+
+  <!-- Main Settings Bottom Sheet -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="sheet">
+      <div class="sheet-head">
+        <span class="sheet-title">⚙ Ayarlar</span>
+        <button class="icon-btn" id="btnCloseSettings">✕</button>
+      </div>
+
+      <div class="sheet-sec">Widget'lar &amp; Ayrı Saydamlık (%0–%100)</div>
+      <div class="sheet-card" id="settingsWidgetList"></div>
+
+      <div class="sheet-sec">Görünüm &amp; Arka Plan</div>
+      <div class="sheet-card">
+        <div class="set-row">
+          <span>Tema</span>
+          <select id="selTheme" class="fmt-select" style="max-width:160px;height:28px;font-size:12px;">
+            <option value="dark">Koyu (Gece)</option>
+            <option value="light">Açık (Windows 11)</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <span>Genel Saydamlık</span>
+          <input type="range" id="slGlobalOp" min="0" max="100" value="92" />
+          <span id="lblGlobalOp" style="min-width:36px;text-align:right;font-weight:700;">92%</span>
+        </div>
+        <div class="set-row">
+          <span>Duvar Kağıdı</span>
+          <div class="swatch-row" id="bgSwatches"></div>
+        </div>
+      </div>
+
+      <div class="sheet-sec">Saat Ayarları</div>
+      <div class="sheet-card">
+        <div class="set-row">
+          <span>24 Saat Formatı</span>
+          <input type="checkbox" id="chk24h" checked />
+        </div>
+        <div class="set-row">
+          <span>Saniyeyi Göster</span>
+          <input type="checkbox" id="chkSec" checked />
+        </div>
+        <div class="set-row">
+          <span>Dijital Saat Rengi</span>
+          <div class="swatch-row" id="clockColorSwatches"></div>
+        </div>
+      </div>
+
+      <div class="sheet-sec">Hava Durumu Şehri</div>
+      <div class="sheet-card">
+        <div class="set-row">
+          <input type="text" id="txtCitySearch" placeholder="Şehir ara (ör. Ankara, İzmir)..." style="flex:1;" />
+          <button class="pill-btn primary" id="btnCitySearch" style="padding:6px 12px;">Ara</button>
+        </div>
+        <div class="city-results" id="cityResults"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timer Settings Bottom Sheet -->
+  <div class="modal-backdrop" id="timerModal">
+    <div class="sheet">
+      <div class="sheet-head">
+        <span class="sheet-title">⏱ Sayaç &amp; Alarm Ayarları</span>
+        <button class="icon-btn" id="btnCloseTimerModal">✕</button>
+      </div>
+
+      <div class="sheet-sec">Hızlı Süreler</div>
+      <div class="sheet-card">
+        <div class="preset-grid" id="timerPresets"></div>
+        <div class="set-row" style="justify-content:center;margin-top:6px;">
+          <input type="number" id="inHour" min="0" max="99" value="0" style="width:56px;text-align:center;" /><span>sa</span>
+          <input type="number" id="inMin" min="0" max="59" value="5" style="width:56px;text-align:center;" /><span>dk</span>
+          <input type="number" id="inSec" min="0" max="59" value="0" style="width:56px;text-align:center;" /><span>sn</span>
+        </div>
+      </div>
+
+      <div class="sheet-sec">Alarm Sesi (20 sn çalar)</div>
+      <div class="sheet-card">
+        <div style="font-size:12px;color:var(--accent);font-weight:600;" id="lblTimerSound">Varsayılan alarm sesi</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <label class="pill-btn" style="display:inline-flex;align-items:center;cursor:pointer;">
+            Cihazdan Ses Seç
+            <input type="file" id="inSoundFile" accept="audio/*" style="display:none;" />
+          </label>
+          <button class="pill-btn" id="btnTestSound">▶ Test Et</button>
+          <button class="pill-btn" id="btnDefaultSound">Varsayılan</button>
+        </div>
+      </div>
+
+      <button class="pill-btn primary" id="btnApplyTimer" style="width:100%;margin-top:12px;padding:11px;">Uygula</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "win11_mobile_widgets_v1";
+      const WIDGET_META = [
+        { id: "clock", name: "Saat (Analog & Dijital)" },
+        { id: "weather", name: "Hava Durumu" },
+        { id: "gold", name: "Altın & Piyasalar" },
+        { id: "calendar", name: "Takvim (iPhone Stili)" },
+        { id: "timer", name: "Sayaç & Kronometre" },
+        { id: "notes", name: "Notlar" }
+      ];
+
+      const BG_PRESETS = [
+        "linear-gradient(155deg, #0f172a 0%, #1e1b4b 48%, #0f172a 100%)",
+        "linear-gradient(155deg, #0c4a6e 0%, #1e3a8a 50%, #312e81 100%)",
+        "linear-gradient(155deg, #064e3b 0%, #0f766e 50%, #1e293b 100%)",
+        "linear-gradient(155deg, #3b0764 0%, #831843 50%, #1e1b4b 100%)",
+        "linear-gradient(155deg, #e0f2fe 0%, #ede9fe 55%, #fce7f3 100%)"
+      ];
+
+      const NOTE_COLORS = [
+        { key: "amber",  dot: "#f59e0b", light: "rgba(254, 240, 138, 0.36)", dark: "rgba(245, 158, 11, 0.20)" },
+        { key: "blue",   dot: "#3b82f6", light: "rgba(191, 219, 254, 0.36)", dark: "rgba(59, 130, 246, 0.20)" },
+        { key: "green",  dot: "#10b981", light: "rgba(167, 243, 208, 0.36)", dark: "rgba(16, 185, 129, 0.20)" },
+        { key: "purple", dot: "#8b5cf6", light: "rgba(221, 214, 254, 0.36)", dark: "rgba(139, 92, 246, 0.22)" },
+        { key: "rose",   dot: "#f43f5e", light: "rgba(254, 205, 211, 0.36)", dark: "rgba(244, 63, 94, 0.20)" }
+      ];
+
+      const defaultState = () => ({
+        theme: "dark",
+        bgIndex: 0,
+        globalOpacity: 92,
+        widgets: {
+          clock: { visible: true, opacity: 92 },
+          weather: { visible: true, opacity: 92 },
+          gold: { visible: true, opacity: 92 },
+          calendar: { visible: true, opacity: 92 },
+          timer: { visible: true, opacity: 92 },
+          notes: { visible: true, opacity: 92 }
+        },
+        clock: { mode: "both", is24h: true, showSeconds: true, color: "" },
+        weather: { city: "İstanbul", lat: 41.0082, lon: 28.9784 },
+        calendarNotes: {},
+        timer: { durationSec: 300, soundName: "" },
+        notes: [
+          { id: "n1", html: "Buraya günlük notlarınızı yazabilirsiniz.", color: "amber" }
+        ],
+        activeNoteId: "n1"
+      });
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const def = defaultState();
+          return Object.assign(def, parsed, {
+            widgets: Object.assign(def.widgets, parsed.widgets || {}),
+            clock: Object.assign(def.clock, parsed.clock || {}),
+            weather: Object.assign(def.weather, parsed.weather || {}),
+            timer: Object.assign(def.timer, parsed.timer || {})
+          });
+        } catch {
+          return defaultState();
+        }
+      }
+
+      const state = loadState();
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      }
+
+      /* ===================== THEME & VISIBILITY ===================== */
+      function applyAppearance() {
+        document.body.classList.toggle("dark", state.theme === "dark");
+        document.documentElement.style.setProperty("--bg-grad", BG_PRESETS[state.bgIndex] || BG_PRESETS[0]);
+
+        WIDGET_META.forEach(w => {
+          const el = document.getElementById("w-" + w.id);
+          const cfg = state.widgets[w.id] || { visible: true, opacity: 92 };
+          el.classList.toggle("hidden", !cfg.visible);
+          el.style.setProperty("--w-op", (cfg.opacity / 100).toFixed(2));
+        });
+
+        applyClockStyle();
+        applyNoteCardColor();
+      }
+
+      /* ===================== 1. CLOCK WIDGET ===================== */
+      function buildAnalogFace() {
+        const svg = document.getElementById("analogSvg");
+        let html = `<circle cx="60" cy="60" r="56" fill="var(--surface)" stroke="var(--divider)" stroke-width="1.5"/>`;
+        for (let i = 0; i < 60; i++) {
+          const isH = i % 5 === 0;
+          const rad = (i * 6 - 90) * Math.PI / 180;
+          const r1 = isH ? 44 : 49;
+          const r2 = 52;
+          html += `<line x1="${60 + r1 * Math.cos(rad)}" y1="${60 + r1 * Math.sin(rad)}" x2="${60 + r2 * Math.cos(rad)}" y2="${60 + r2 * Math.sin(rad)}" stroke="${isH ? 'var(--text)' : 'var(--text-muted)'}" stroke-width="${isH ? 2 : 0.9}" stroke-linecap="round"/>`;
+        }
+        html += `<line id="hHand" x1="60" y1="60" x2="60" y2="30" stroke="var(--text)" stroke-width="3.5" stroke-linecap="round"/>`;
+        html += `<line id="mHand" x1="60" y1="60" x2="60" y2="18" stroke="var(--text)" stroke-width="2.4" stroke-linecap="round"/>`;
+        html += `<line id="sHand" x1="60" y1="68" x2="60" y2="14" stroke="#ef4444" stroke-width="1.4" stroke-linecap="round"/>`;
+        html += `<circle cx="60" cy="60" r="3.6" fill="#ef4444"/>`;
+        svg.innerHTML = html;
+      }
+
+      function applyClockStyle() {
+        const body = document.getElementById("clockBody");
+        const analog = document.getElementById("analogWrap");
+        const digital = document.getElementById("digitalWrap");
+        const mode = state.clock.mode || "both";
+        analog.style.display = mode === "digital" ? "none" : "block";
+        digital.style.display = mode === "analog" ? "none" : "block";
+        body.classList.toggle("digital-only", mode === "digital");
+
+        const dt = document.getElementById("digitalTime");
+        const dd = document.getElementById("digitalDate");
+        if (state.clock.color) {
+          dt.style.color = state.clock.color;
+          dd.style.color = state.clock.color;
+          document.getElementById("quickClockColor").value = state.clock.color;
+        } else {
+          dt.style.color = "";
+          dd.style.color = "";
+          document.getElementById("quickClockColor").value = state.theme === "dark" ? "#f1f5f9" : "#0f172a";
+        }
+      }
+
+      function updateClock() {
+        const now = new Date();
+        const sec = now.getSeconds() + now.getMilliseconds() / 1000;
+        const min = now.getMinutes() + sec / 60;
+        const hr = (now.getHours() % 12) + min / 60;
+
+        const setHand = (id, deg, len, tail = 0) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const r = (deg - 90) * Math.PI / 180;
+          el.setAttribute("x1", 60 - tail * Math.cos(r));
+          el.setAttribute("y1", 60 - tail * Math.sin(r));
+          el.setAttribute("x2", 60 + len * Math.cos(r));
+          el.setAttribute("y2", 60 + len * Math.sin(r));
+        };
+        setHand("hHand", hr * 30, 28);
+        setHand("mHand", min * 6, 40);
+        const sEl = document.getElementById("sHand");
+        if (sEl) {
+          sEl.style.display = state.clock.showSeconds ? "" : "none";
+          setHand("sHand", sec * 6, 44, 10);
+        }
+
+        let h = now.getHours();
+        let suffix = "";
+        if (!state.clock.is24h) {
+          suffix = h >= 12 ? " ÖS" : " ÖÖ";
+          h = h % 12 || 12;
+        }
+        const pad = n => String(n).padStart(2, "0");
+        document.getElementById("digitalTime").textContent =
+          state.clock.showSeconds
+            ? `${pad(h)}:${pad(now.getMinutes())}:${pad(now.getSeconds())}${suffix}`
+            : `${pad(h)}:${pad(now.getMinutes())}${suffix}`;
+
+        document.getElementById("digitalDate").textContent = now.toLocaleDateString("tr-TR", {
+          day: "numeric", month: "long", year: "numeric", weekday: "long"
+        });
+      }
+
+      document.getElementById("btnClockMode").addEventListener("click", () => {
+        const order = ["both", "analog", "digital"];
+        state.clock.mode = order[(order.indexOf(state.clock.mode) + 1) % order.length];
+        saveState();
+        applyClockStyle();
+      });
+
+      document.getElementById("quickClockColor").addEventListener("input", e => {
+        state.clock.color = e.target.value;
+        saveState();
+        applyClockStyle();
+      });
+
+      /* ===================== 2. WEATHER WIDGET ===================== */
+      function weatherSvg(code, isDay, size) {
+        const sun = `<defs><radialGradient id="sg" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#fef08a"/><stop offset="60%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#f59e0b"/></radialGradient><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#badcfc"/></linearGradient><linearGradient id="dcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#7d91af"/></linearGradient></defs>`;
+        const cloud = (x, y, s, dark) => `<g transform="translate(${x},${y}) scale(${s})"><circle cx="11" cy="15" r="8" fill="url(#${dark ? 'dcg' : 'cg'})"/><circle cx="20" cy="11" r="10" fill="url(#${dark ? 'dcg' : 'cg'})"/><circle cx="29" cy="15" r="7.5" fill="url(#${dark ? 'dcg' : 'cg'})"/><rect x="10" y="14" width="19" height="8" rx="4" fill="url(#${dark ? 'dcg' : 'cg'})"/></g>`;
+        const sunEl = (cx, cy, r, rays) => {
+          let out = "";
+          if (rays) {
+            for (let i = 0; i < 8; i++) {
+              const a = i * 45 * Math.PI / 180;
+              out += `<line x1="${cx + (r + 3) * Math.cos(a)}" y1="${cy + (r + 3) * Math.sin(a)}" x2="${cx + (r + 7) * Math.cos(a)}" y2="${cy + (r + 7) * Math.sin(a)}" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/>`;
+            }
+          }
+          return out + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#sg)"/>`;
+        };
+        const moon = (cx, cy) => `<path d="M${cx + 4},${cy - 10} A11,11 0 1,0 ${cx + 10},${cy + 5} A8.5,8.5 0 1,1 ${cx + 4},${cy - 10}Z" fill="#fde68a"/><circle cx="${cx + 9}" cy="${cy - 7}" r="1.6" fill="#fef08a"/>`;
+        const rain = n => {
+          const xs = n === 2 ? [15, 32] : [14, 24, 34];
+          return xs.map((x, i) => `<line x1="${x}" y1="${34 + (i % 2) * 2}" x2="${x - 2}" y2="${41 + (i % 2) * 2}" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/>`).join("");
+        };
+        const snow = `<circle cx="15" cy="37" r="2.6" fill="#7dd3fc"/><circle cx="24" cy="40" r="2.6" fill="#bae6fd"/><circle cx="33" cy="37" r="2.6" fill="#7dd3fc"/>`;
+        const bolt = `<polygon points="25,27 19,37 24,37 21,45 30,34 25,34 29,27" fill="#facc15"/>`;
+        const fog = `<line x1="10" y1="34" x2="38" y2="34" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/><line x1="14" y1="39" x2="35" y2="39" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/>`;
+
+        let body = "";
+        if (code === 0) body = isDay ? sunEl(24, 24, 11, true) : moon(22, 24);
+        else if (code === 1 || code === 2) body = (isDay ? sunEl(30, 15, 9, false) : moon(28, 15)) + cloud(6, 18, 0.9, !isDay);
+        else if (code === 3) body = cloud(13, 12, 0.78, true) + cloud(5, 19, 0.95, false);
+        else if (code === 45 || code === 48) body = cloud(7, 10, 0.88, true) + fog;
+        else if ([51, 53, 55, 56, 57, 61, 63, 65, 80, 81].includes(code)) body = (isDay && code < 63 ? sunEl(30, 13, 8, false) : "") + cloud(6, 11, 0.9, code >= 63) + rain(3);
+        else if ([71, 73, 75, 77, 85, 86].includes(code)) body = cloud(6, 11, 0.9, false) + snow;
+        else if ([82, 95, 96, 99].includes(code)) body = cloud(6, 9, 0.92, true) + bolt + rain(2);
+        else body = sunEl(24, 24, 11, true);
+
+        return `<svg viewBox="0 0 48 48" width="${size}" height="${size}">${sun}${body}</svg>`;
+      }
+
+      function wmoDesc(code) {
+        const map = {
+          0: "Açık", 1: "Çoğunlukla Açık", 2: "Parçalı Bulutlu", 3: "Kapalı",
+          45: "Sisli", 48: "Kırağılı Sis", 51: "Hafif Çiseleme", 53: "Çiseleme", 55: "Yoğun Çiseleme",
+          61: "Hafif Yağmur", 63: "Yağmurlu", 65: "Şiddetli Yağmur", 71: "Hafif Kar", 73: "Kar Yağışlı",
+          75: "Yoğun Kar", 80: "Sağanak", 81: "Sağanak Yağış", 82: "Şiddetli Sağanak", 95: "Gök Gürültülü Fırtına"
+        };
+        return map[code] || "Parçalı Bulutlu";
+      }
+
+      async function fetchWeather() {
+        document.getElementById("wCity").textContent = state.weather.city;
+        document.getElementById("wUpdated").textContent = "Güncelleniyor...";
+        try {
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${state.weather.lat}&longitude=${state.weather.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4`;
+          const res = await fetch(url);
+          const data = await res.json();
+          const c = data.current;
+          const d = data.daily;
+          const isDay = c.is_day !== 0;
+
+          document.getElementById("wMainIcon").innerHTML = weatherSvg(c.weather_code, isDay, 48);
+          document.getElementById("wTemp").textContent = Math.round(c.temperature_2m) + "°";
+          document.getElementById("wDesc").textContent = wmoDesc(c.weather_code);
+          document.getElementById("wRange").textContent = `Y: ${Math.round(d.temperature_2m_max[0])}°  D: ${Math.round(d.temperature_2m_min[0])}°`;
+          document.getElementById("wFeels").textContent = Math.round(c.apparent_temperature) + "°";
+          document.getElementById("wHum").textContent = Math.round(c.relative_humidity_2m) + "%";
+          document.getElementById("wWind").textContent = Math.round(c.wind_speed_10m) + " km/s";
+          document.getElementById("wUpdated").textContent = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+
+          const trDays = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+          let fcHtml = "";
+          for (let i = 1; i < Math.min(4, d.time.length); i++) {
+            const dt = new Date(d.time[i] + "T12:00:00");
+            fcHtml += `<div class="mini-box">
+              <div class="lbl">${trDays[dt.getDay()]}</div>
+              <div class="fc-icon">${weatherSvg(d.weather_code[i], true, 26)}</div>
+              <div class="val">${Math.round(d.temperature_2m_max[i])}° / ${Math.round(d.temperature_2m_min[i])}°</div>
+            </div>`;
+          }
+          document.getElementById("wForecast").innerHTML = fcHtml;
+        } catch {
+          document.getElementById("wUpdated").textContent = "Bağlantı hatası";
+        }
+      }
+
+      document.getElementById("btnWeatherRefresh").addEventListener("click", fetchWeather);
+
+      /* ===================== 3. GOLD & MARKETS WIDGET ===================== */
+      const lastMarketSell = {};
+      const fmtTR = n => Number(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      function setMarketRow(key, buy, sell, isBist) {
+        const bEl = document.getElementById("buy-" + key);
+        const sEl = document.getElementById("sell-" + key);
+        const tEl = document.getElementById("tr-" + key);
+        if (!bEl || !sEl) return;
+
+        if (isBist) {
+          const sign = buy > 0 ? "+" : "";
+          bEl.textContent = sign + fmtTR(buy) + "%";
+          bEl.className = "buy " + (buy > 0 ? "up" : (buy < 0 ? "down" : ""));
+          sEl.textContent = fmtTR(sell);
+        } else {
+          bEl.textContent = fmtTR(buy) + " ₺";
+          sEl.textContent = fmtTR(sell) + " ₺";
+        }
+
+        if (lastMarketSell[key] !== undefined && lastMarketSell[key] !== sell) {
+          const up = sell > lastMarketSell[key];
+          tEl.textContent = up ? "▲" : "▼";
+          tEl.className = up ? "up" : "down";
+          sEl.className = "sell " + (up ? "up" : "down");
+        }
+        lastMarketSell[key] = sell;
+      }
+
+      async function fetchJsonWithProxy(url) {
+        try {
+          const r = await fetch(url, { cache: "no-store" });
+          if (r.ok) return await r.json();
+        } catch {}
+        const proxied = "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
+        const r2 = await fetch(proxied, { cache: "no-store" });
+        if (!r2.ok) throw new Error("Proxy failed");
+        return await r2.json();
+      }
+
+      async function fetchMarkets() {
+        const dot = document.getElementById("goldDot");
+        const st = document.getElementById("goldStatus");
+        let ok = false;
+
+        try {
+          const data = await fetchJsonWithProxy("https://elifaltin.com/api/state?_=" + Date.now());
+          const prods = data.products || [];
+          const curs = data.currencyProducts || [];
+          const find = (arr, id) => arr.find(x => (x.id || "").toLowerCase() === id);
+          const ceyrek = find(prods, "ceyrek");
+          const g24 = find(prods, "g24");
+          const usd = find(curs, "usd");
+          const eur = find(curs, "eur");
+          if (ceyrek) setMarketRow("ceyrek", Number(ceyrek.buy), Number(ceyrek.sell), false);
+          if (g24) setMarketRow("g24", Number(g24.buy), Number(g24.sell), false);
+          if (usd) setMarketRow("usd", Number(usd.buy), Number(usd.sell), false);
+          if (eur) setMarketRow("eur", Number(eur.buy), Number(eur.sell), false);
+          ok = Boolean(ceyrek || g24 || usd);
+        } catch {
+          // Fallback: Truncgil CORS-friendly API
+          try {
+            const r = await fetch("https://finans.truncgil.com/today.json", { cache: "no-store" });
+            const t = await r.json();
+            const parseVal = v => parseFloat(String(v || "0").replace(/\$/g, "").replace(/\./g, "").replace(",", "."));
+            if (t["ceyrek-altin"]) setMarketRow("ceyrek", parseVal(t["ceyrek-altin"].Alış), parseVal(t["ceyrek-altin"].Satış), false);
+            if (t["gram-altin"]) setMarketRow("g24", parseVal(t["gram-altin"].Alış), parseVal(t["gram-altin"].Satış), false);
+            if (t["USD"]) setMarketRow("usd", parseVal(t["USD"].Alış), parseVal(t["USD"].Satış), false);
+            if (t["EUR"]) setMarketRow("eur", parseVal(t["EUR"].Alış), parseVal(t["EUR"].Satış), false);
+            ok = true;
+          } catch {}
+        }
+
+        // BIST 100
+        try {
+          const bData = await fetchJsonWithProxy("https://query1.finance.yahoo.com/v8/finance/chart/XU100.IS?interval=1d&range=1d");
+          const meta = bData.chart && bData.chart.result && bData.chart.result[0] && bData.chart.result[0].meta;
+          if (meta && meta.regularMarketPrice) {
+            const prev = meta.chartPreviousClose || meta.previousClose || meta.regularMarketPrice;
+            const pct = prev > 0 ? ((meta.regularMarketPrice - prev) / prev) * 100 : 0;
+            setMarketRow("bist", pct, meta.regularMarketPrice, true);
+          }
+        } catch {}
+
+        const nowStr = new Date().toLocaleTimeString("tr-TR");
+        dot.className = "status-dot " + (ok ? "live" : "err");
+        st.textContent = ok ? ("Canlı · " + nowStr) : "Bağlantı hatası";
+      }
+
+      document.getElementById("btnGoldRefresh").addEventListener("click", fetchMarkets);
+
+      /* ===================== 4. CALENDAR WIDGET ===================== */
+      let calMonth = new Date();
+      calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth(), 1);
+      let calSelected = new Date();
+      calSelected = new Date(calSelected.getFullYear(), calSelected.getMonth(), calSelected.getDate());
+
+      const dateKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const calPopup = document.getElementById("calPopup");
+      let popHideTimer = null;
+
+      function showCalPopup(el, dateObj, text) {
+        if (!text) return;
+        document.getElementById("calPopDate").textContent = dateObj.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" });
+        document.getElementById("calPopText").textContent = text;
+        calPopup.style.display = "block";
+        const rect = el.getBoundingClientRect();
+        const pw = calPopup.offsetWidth;
+        const ph = calPopup.offsetHeight;
+        let left = rect.left + rect.width / 2 - pw / 2;
+        left = Math.max(10, Math.min(window.innerWidth - pw - 10, left));
+        let top = rect.top - ph - 8;
+        if (top < 10) top = rect.bottom + 8;
+        calPopup.style.left = left + "px";
+        calPopup.style.top = top + "px";
+        clearTimeout(popHideTimer);
+        popHideTimer = setTimeout(() => { calPopup.style.display = "none"; }, 3500);
+      }
+
+      function renderCalendar() {
+        const y = calMonth.getFullYear();
+        const m = calMonth.getMonth();
+        document.getElementById("calMonthYear").textContent = calMonth.toLocaleDateString("tr-TR", { month: "long", year: "numeric" }).toUpperCase("tr-TR");
+        document.getElementById("calTodaySub").textContent = new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" });
+
+        const firstDow = (new Date(y, m, 1).getDay() + 6) % 7;
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const todayKey = dateKey(new Date());
+        const selKey = dateKey(calSelected);
+
+        const grid = document.getElementById("calDays");
+        grid.innerHTML = "";
+
+        for (let i = 0; i < firstDow; i++) {
+          grid.appendChild(document.createElement("div"));
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const d = new Date(y, m, day);
+          const k = dateKey(d);
+          const col = (firstDow + day - 1) % 7;
+          const note = (state.calendarNotes[k] || "").trim();
+
+          const cell = document.createElement("div");
+          cell.className = "cal-cell" + (col >= 5 ? " weekend" : "") + (k === todayKey ? " today" : "") + (k === selKey ? " selected" : "");
+          cell.innerHTML = `<span class="cal-num">${day}</span>` + (note ? `<span class="cal-dot"></span>` : "");
+
+          cell.addEventListener("mouseenter", () => { if (note) showCalPopup(cell, d, note); });
+          cell.addEventListener("mouseleave", () => { calPopup.style.display = "none"; });
+          cell.addEventListener("click", () => {
+            calSelected = d;
+            renderCalendar();
+            loadCalNote();
+            if (note) showCalPopup(cell, d, note);
+          });
+          grid.appendChild(cell);
+        }
+      }
+
+      function loadCalNote() {
+        const k = dateKey(calSelected);
+        document.getElementById("calSelLbl").textContent = calSelected.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" }) + " · Not";
+        document.getElementById("calNoteInput").value = state.calendarNotes[k] || "";
+      }
+
+      document.getElementById("calNoteInput").addEventListener("input", e => {
+        const k = dateKey(calSelected);
+        const val = e.target.value.trim();
+        if (val) state.calendarNotes[k] = val;
+        else delete state.calendarNotes[k];
+        saveState();
+        renderCalendar();
+      });
+
+      document.getElementById("calPrev").addEventListener("click", () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCalendar(); });
+      document.getElementById("calNext").addEventListener("click", () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCalendar(); });
+      document.getElementById("calTodayBtn").addEventListener("click", () => {
+        const t = new Date();
+        calMonth = new Date(t.getFullYear(), t.getMonth(), 1);
+        calSelected = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+        renderCalendar();
+        loadCalNote();
+      });
+
+      /* ===================== 5. TIMER & STOPWATCH ===================== */
+      let cdTotalMs = (state.timer.durationSec || 300) * 1000;
+      let cdRemMs = cdTotalMs;
+      let cdRunning = false;
+      let cdEndTime = 0;
+
+      let customAudioUrl = "";
+      let alarmAudio = null;
+      let alarmBeepInt = null;
+      let alarmAutoStop = null;
+      let alarmRinging = false;
+
+      function playDefaultChime() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const playTone = (freq, start, dur) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.25, ctx.currentTime + start);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + start);
+            osc.stop(ctx.currentTime + start + dur);
+          };
+          playTone(880, 0, 0.22);
+          playTone(1174.66, 0.24, 0.28);
+        } catch {}
+      }
+
+      function startAlarm() {
+        stopAlarm();
+        alarmRinging = true;
+        document.getElementById("btnStopAlarm").style.display = "block";
+        document.getElementById("cdDigits").classList.add("ringing");
+
+        if (customAudioUrl) {
+          alarmAudio = new Audio(customAudioUrl);
+          alarmAudio.loop = true;
+          alarmAudio.play().catch(() => {
+            playDefaultChime();
+            alarmBeepInt = setInterval(playDefaultChime, 1200);
+          });
+        } else {
+          playDefaultChime();
+          alarmBeepInt = setInterval(playDefaultChime, 1200);
+        }
+
+        // Auto stop after 20 seconds
+        alarmAutoStop = setTimeout(stopAlarm, 20000);
+      }
+
+      function stopAlarm() {
+        alarmRinging = false;
+        clearTimeout(alarmAutoStop);
+        clearInterval(alarmBeepInt);
+        if (alarmAudio) {
+          alarmAudio.pause();
+          alarmAudio.currentTime = 0;
+          alarmAudio = null;
+        }
+        document.getElementById("btnStopAlarm").style.display = "none";
+        document.getElementById("cdDigits").classList.remove("ringing");
+      }
+
+      function updateCdUi() {
+        const totalSec = Math.ceil(cdRemMs / 1000);
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        const pad = n => String(n).padStart(2, "0");
+        const el = document.getElementById("cdDigits");
+        el.textContent = h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+        el.style.fontSize = h > 0 ? "40px" : "50px";
+        const pct = cdTotalMs > 0 ? Math.max(0, Math.min(100, (cdRemMs / cdTotalMs) * 100)) : 0;
+        document.getElementById("cdProg").style.width = pct + "%";
+      }
+
+      document.getElementById("btnCdToggle").addEventListener("click", () => {
+        if (alarmRinging) stopAlarm();
+        if (cdRunning) {
+          cdRemMs = Math.max(0, cdEndTime - Date.now());
+          cdRunning = false;
+          document.getElementById("btnCdToggle").textContent = "Devam Et";
+        } else {
+          if (cdRemMs <= 0) cdRemMs = cdTotalMs;
+          cdEndTime = Date.now() + cdRemMs;
+          cdRunning = true;
+          document.getElementById("btnCdToggle").textContent = "Duraklat";
+        }
+        updateCdUi();
+      });
+
+      document.getElementById("btnCdReset").addEventListener("click", () => {
+        stopAlarm();
+        cdRunning = false;
+        cdRemMs = cdTotalMs;
+        document.getElementById("btnCdToggle").textContent = "Başlat";
+        updateCdUi();
+      });
+
+      document.getElementById("btnStopAlarm").addEventListener("click", stopAlarm);
+
+      // Stopwatch
+      let swElapsed = 0, swRunning = false, swStart = 0;
+      const laps = [];
+      const fmtSw = ms => {
+        const cs = Math.floor((ms % 1000) / 10);
+        const sec = Math.floor(ms / 1000) % 60;
+        const min = Math.floor(ms / 60000);
+        const pad = n => String(n).padStart(2, "0");
+        return `${pad(min)}:${pad(sec)}.${pad(cs)}`;
+      };
+
+      document.getElementById("btnSwToggle").addEventListener("click", () => {
+        if (swRunning) {
+          swElapsed += Date.now() - swStart;
+          swRunning = false;
+          document.getElementById("btnSwToggle").textContent = "Devam Et";
+        } else {
+          swStart = Date.now();
+          swRunning = true;
+          document.getElementById("btnSwToggle").textContent = "Duraklat";
+        }
+      });
+
+      document.getElementById("btnSwLap").addEventListener("click", () => {
+        const cur = swRunning ? swElapsed + (Date.now() - swStart) : swElapsed;
+        if (cur <= 0) return;
+        laps.unshift(cur);
+        const box = document.getElementById("lapsBox");
+        box.style.display = "block";
+        box.innerHTML = laps.map((v, i) => `<div class="lap-row"><span>Tur ${laps.length - i}</span><span>${fmtSw(v)}</span></div>`).join("");
+      });
+
+      document.getElementById("btnSwReset").addEventListener("click", () => {
+        swRunning = false; swElapsed = 0; laps.length = 0;
+        document.getElementById("btnSwToggle").textContent = "Başlat";
+        document.getElementById("swDigits").textContent = "00:00.00";
+        document.getElementById("lapsBox").style.display = "none";
+      });
+
+      document.getElementById("tabCd").addEventListener("click", () => {
+        document.getElementById("tabCd").classList.add("active");
+        document.getElementById("tabSw").classList.remove("active");
+        document.getElementById("panelCd").style.display = "";
+        document.getElementById("panelSw").style.display = "none";
+      });
+
+      document.getElementById("tabSw").addEventListener("click", () => {
+        document.getElementById("tabSw").classList.add("active");
+        document.getElementById("tabCd").classList.remove("active");
+        document.getElementById("panelSw").style.display = "";
+        document.getElementById("panelCd").style.display = "none";
+      });
+
+      // Timer Settings Sheet
+      const timerModal = document.getElementById("timerModal");
+      const presetMins = [1, 5, 10, 15, 25, 45];
+      document.getElementById("timerPresets").innerHTML = presetMins.map(m => `<button class="pill-btn" data-pm="${m}">${m} dk</button>`).join("");
+      document.getElementById("timerPresets").addEventListener("click", e => {
+        const m = e.target.getAttribute("data-pm");
+        if (!m) return;
+        document.getElementById("inHour").value = 0;
+        document.getElementById("inMin").value = m;
+        document.getElementById("inSec").value = 0;
+      });
+
+      document.getElementById("btnTimerSettings").addEventListener("click", () => {
+        const s = Math.round(cdTotalMs / 1000);
+        document.getElementById("inHour").value = Math.floor(s / 3600);
+        document.getElementById("inMin").value = Math.floor((s % 3600) / 60);
+        document.getElementById("inSec").value = s % 60;
+        timerModal.classList.add("open");
+      });
+
+      document.getElementById("btnCloseTimerModal").addEventListener("click", () => timerModal.classList.remove("open"));
+      timerModal.addEventListener("click", e => { if (e.target === timerModal) timerModal.classList.remove("open"); });
+
+      document.getElementById("inSoundFile").addEventListener("change", e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (customAudioUrl) URL.revokeObjectURL(customAudioUrl);
+        customAudioUrl = URL.createObjectURL(file);
+        state.timer.soundName = file.name;
+        document.getElementById("lblTimerSound").textContent = "Seçili ses: " + file.name;
+        document.getElementById("alarmInfo").textContent = "🔔 " + file.name + " (20 sn)";
+      });
+
+      document.getElementById("btnDefaultSound").addEventListener("click", () => {
+        if (customAudioUrl) URL.revokeObjectURL(customAudioUrl);
+        customAudioUrl = "";
+        state.timer.soundName = "";
+        document.getElementById("lblTimerSound").textContent = "Varsayılan alarm sesi";
+        document.getElementById("alarmInfo").textContent = "🔔 Varsayılan alarm sesi (20 sn)";
+      });
+
+      document.getElementById("btnTestSound").addEventListener("click", () => {
+        if (customAudioUrl) {
+          const a = new Audio(customAudioUrl);
+          a.play().catch(() => playDefaultChime());
+          setTimeout(() => a.pause(), 3500);
+        } else {
+          playDefaultChime();
+        }
+      });
+
+      document.getElementById("btnApplyTimer").addEventListener("click", () => {
+        const h = Math.max(0, parseInt(document.getElementById("inHour").value, 10) || 0);
+        const m = Math.max(0, parseInt(document.getElementById("inMin").value, 10) || 0);
+        const s = Math.max(0, parseInt(document.getElementById("inSec").value, 10) || 0);
+        const total = Math.max(1, h * 3600 + m * 60 + s);
+        state.timer.durationSec = total;
+        saveState();
+        stopAlarm();
+        cdRunning = false;
+        cdTotalMs = total * 1000;
+        cdRemMs = cdTotalMs;
+        document.getElementById("btnCdToggle").textContent = "Başlat";
+        updateCdUi();
+        timerModal.classList.remove("open");
+      });
+
+      /* ===================== 6. NOTES WIDGET ===================== */
+      let curFontSize = 14;
+      const noteEl = document.getElementById("noteContent");
+
+      function getActiveNote() {
+        let n = state.notes.find(x => x.id === state.activeNoteId);
+        if (!n) {
+          if (!state.notes.length) state.notes.push({ id: "n1", html: "", color: "amber" });
+          n = state.notes[0];
+          state.activeNoteId = n.id;
+        }
+        return n;
+      }
+
+      function applyNoteCardColor() {
+        const n = getActiveNote();
+        const pal = NOTE_COLORS.find(c => c.key === n.color) || NOTE_COLORS[0];
+        document.getElementById("noteAccentBar").style.background = pal.dot;
+        document.getElementById("noteEditorCard").style.background = state.theme === "dark" ? pal.dark : pal.light;
+      }
+
+      function renderNoteDots() {
+        const n = getActiveNote();
+        const wrap = document.getElementById("noteColorDots");
+        wrap.innerHTML = NOTE_COLORS.map(c =>
+          `<button class="c-dot" data-nc="${c.key}" style="border-color:${c.key === n.color ? c.dot : 'transparent'}"><span style="background:${c.dot}"></span></button>`
+        ).join("");
+        wrap.querySelectorAll(".c-dot").forEach(btn => {
+          btn.addEventListener("click", () => {
+            getActiveNote().color = btn.getAttribute("data-nc");
+            saveState();
+            applyNoteCardColor();
+            renderNoteDots();
+            renderNoteTabs();
+          });
+        });
+      }
+
+      function renderNoteTabs() {
+        const wrap = document.getElementById("noteTabs");
+        if (state.notes.length <= 1) {
+          wrap.style.display = "none";
+          return;
+        }
+        wrap.style.display = "flex";
+        wrap.innerHTML = state.notes.map((n, i) => {
+          const pal = NOTE_COLORS.find(c => c.key === n.color) || NOTE_COLORS[0];
+          const tmp = document.createElement("div");
+          tmp.innerHTML = n.html || "";
+          const txt = (tmp.textContent || "").trim().split(/\r?\n/)[0] || ("Not " + (i + 1));
+          const label = txt.length > 12 ? txt.slice(0, 11) + "…" : txt;
+          const active = n.id === state.activeNoteId;
+          return `<button class="note-tab ${active ? 'active' : ''}" data-nid="${n.id}" style="${active ? 'border-color:' + pal.dot : ''}">
+            <span style="width:6px;height:6px;border-radius:50%;background:${pal.dot};display:inline-block;"></span>${label}
+          </button>`;
+        }).join("");
+        wrap.querySelectorAll(".note-tab").forEach(b => {
+          b.addEventListener("click", () => {
+            state.activeNoteId = b.getAttribute("data-nid");
+            saveState();
+            loadActiveNote();
+          });
+        });
+      }
+
+      function loadActiveNote() {
+        const n = getActiveNote();
+        noteEl.innerHTML = n.html || "";
+        applyNoteCardColor();
+        renderNoteDots();
+        renderNoteTabs();
+      }
+
+      noteEl.addEventListener("input", () => {
+        getActiveNote().html = noteEl.innerHTML;
+        saveState();
+        if (state.notes.length > 1) renderNoteTabs();
+      });
+
+      document.getElementById("btnNoteAdd").addEventListener("click", () => {
+        const id = "n" + Date.now();
+        const col = NOTE_COLORS[state.notes.length % NOTE_COLORS.length].key;
+        state.notes.push({ id, html: "", color: col });
+        state.activeNoteId = id;
+        saveState();
+        loadActiveNote();
+        noteEl.focus();
+      });
+
+      document.getElementById("btnNoteDel").addEventListener("click", () => {
+        if (state.notes.length <= 1) {
+          state.notes[0].html = "";
+        } else {
+          state.notes = state.notes.filter(x => x.id !== state.activeNoteId);
+          state.activeNoteId = state.notes[0].id;
+        }
+        saveState();
+        loadActiveNote();
+      });
+
+      // Rich Text Commands
+      document.querySelectorAll(".fmt-btn[data-cmd]").forEach(btn => {
+        btn.addEventListener("mousedown", e => e.preventDefault());
+        btn.addEventListener("click", () => {
+          noteEl.focus();
+          document.execCommand(btn.getAttribute("data-cmd"), false, null);
+          getActiveNote().html = noteEl.innerHTML;
+          saveState();
+        });
+      });
+
+      function stepFontSize(dir) {
+        if (dir > 0) curFontSize = Math.min(40, curFontSize < 16 ? curFontSize + 1 : curFontSize + 2);
+        else curFontSize = Math.max(9, curFontSize <= 16 ? curFontSize - 1 : curFontSize - 2);
+        document.getElementById("lblFontSize").textContent = curFontSize;
+
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && !sel.isCollapsed && noteEl.contains(sel.anchorNode)) {
+          document.execCommand("fontSize", false, "7");
+          noteEl.querySelectorAll('font[size="7"]').forEach(f => {
+            f.removeAttribute("size");
+            f.style.fontSize = curFontSize + "px";
+          });
+        } else {
+          noteEl.style.fontSize = curFontSize + "px";
+        }
+        getActiveNote().html = noteEl.innerHTML;
+        saveState();
+      }
+
+      document.getElementById("btnFontDec").addEventListener("mousedown", e => e.preventDefault());
+      document.getElementById("btnFontInc").addEventListener("mousedown", e => e.preventDefault());
+      document.getElementById("btnFontDec").addEventListener("click", () => stepFontSize(-1));
+      document.getElementById("btnFontInc").addEventListener("click", () => stepFontSize(1));
+
+      document.getElementById("noteTextColor").addEventListener("input", e => {
+        noteEl.focus();
+        document.execCommand("foreColor", false, e.target.value);
+        getActiveNote().html = noteEl.innerHTML;
+        saveState();
+      });
+
+      document.getElementById("noteFontSelect").addEventListener("change", e => {
+        noteEl.focus();
+        document.execCommand("fontName", false, e.target.value);
+        getActiveNote().html = noteEl.innerHTML;
+        saveState();
+      });
+
+      /* ===================== SETTINGS SHEET ===================== */
+      const settingsModal = document.getElementById("settingsModal");
+
+      function renderSettingsSheet() {
+        const list = document.getElementById("settingsWidgetList");
+        list.innerHTML = WIDGET_META.map(w => {
+          const cfg = state.widgets[w.id];
+          return `<div class="set-row">
+            <label style="display:flex;align-items:center;gap:6px;min-width:155px;font-weight:600;">
+              <input type="checkbox" data-wvis="${w.id}" ${cfg.visible ? "checked" : ""} />
+              <span>${w.name}</span>
+            </label>
+            <input type="range" min="0" max="100" value="${cfg.opacity}" data-wop="${w.id}" />
+            <span id="wop-lbl-${w.id}" style="min-width:34px;text-align:right;font-size:11.5px;font-weight:700;">${cfg.opacity}%</span>
+          </div>`;
+        }).join("");
+
+        list.querySelectorAll("[data-wvis]").forEach(cb => {
+          cb.addEventListener("change", () => {
+            state.widgets[cb.getAttribute("data-wvis")].visible = cb.checked;
+            saveState(); applyAppearance();
+          });
+        });
+
+        list.querySelectorAll("[data-wop]").forEach(sl => {
+          sl.addEventListener("input", () => {
+            const id = sl.getAttribute("data-wop");
+            const val = parseInt(sl.value, 10);
+            state.widgets[id].opacity = val;
+            document.getElementById("wop-lbl-" + id).textContent = val + "%";
+            saveState(); applyAppearance();
+          });
+        });
+
+        document.getElementById("selTheme").value = state.theme;
+        document.getElementById("slGlobalOp").value = state.globalOpacity;
+        document.getElementById("lblGlobalOp").textContent = state.globalOpacity + "%";
+        document.getElementById("chk24h").checked = state.clock.is24h;
+        document.getElementById("chkSec").checked = state.clock.showSeconds;
+
+        // BG swatches
+        document.getElementById("bgSwatches").innerHTML = BG_PRESETS.map((g, i) =>
+          `<button class="swatch" data-bg="${i}" style="background:${g};border-color:${i === state.bgIndex ? 'var(--accent)' : 'var(--divider)'}"></button>`
+        ).join("");
+        document.querySelectorAll("[data-bg]").forEach(b => {
+          b.addEventListener("click", () => {
+            state.bgIndex = parseInt(b.getAttribute("data-bg"), 10);
+            saveState(); applyAppearance(); renderSettingsSheet();
+          });
+        });
+
+        // Clock color swatches
+        const cColors = ["", "#ffffff", "#0f172a", "#3b82f6", "#06b6d4", "#10b981", "#f59e0b", "#ef4444", "#a855f7", "#ec4899"];
+        document.getElementById("clockColorSwatches").innerHTML = cColors.map(c =>
+          `<button class="swatch" data-cc="${c}" style="background:${c || 'linear-gradient(45deg,#fff,#0f172a)'}"></button>`
+        ).join("");
+        document.querySelectorAll("[data-cc]").forEach(b => {
+          b.addEventListener("click", () => {
+            state.clock.color = b.getAttribute("data-cc");
+            saveState(); applyClockStyle();
+          });
+        });
+      }
+
+      document.getElementById("btnOpenSettings").addEventListener("click", () => { renderSettingsSheet(); settingsModal.classList.add("open"); });
+      document.getElementById("btnCloseSettings").addEventListener("click", () => settingsModal.classList.remove("open"));
+      settingsModal.addEventListener("click", e => { if (e.target === settingsModal) settingsModal.classList.remove("open"); });
+
+      document.getElementById("btnThemeToggle").addEventListener("click", () => {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        saveState(); applyAppearance();
+      });
+
+      document.getElementById("selTheme").addEventListener("change", e => {
+        state.theme = e.target.value;
+        saveState(); applyAppearance();
+      });
+
+      document.getElementById("slGlobalOp").addEventListener("input", e => {
+        const val = parseInt(e.target.value, 10);
+        state.globalOpacity = val;
+        document.getElementById("lblGlobalOp").textContent = val + "%";
+        WIDGET_META.forEach(w => {
+          state.widgets[w.id].opacity = val;
+          const sl = document.querySelector(`[data-wop="${w.id}"]`);
+          const lbl = document.getElementById("wop-lbl-" + w.id);
+          if (sl) sl.value = val;
+          if (lbl) lbl.textContent = val + "%";
+        });
+        saveState(); applyAppearance();
+      });
+
+      document.getElementById("chk24h").addEventListener("change", e => { state.clock.is24h = e.target.checked; saveState(); updateClock(); });
+      document.getElementById("chkSec").addEventListener("change", e => { state.clock.showSeconds = e.target.checked; saveState(); updateClock(); });
+
+      // City Search
+      document.getElementById("btnCitySearch").addEventListener("click", async () => {
+        const q = document.getElementById("txtCitySearch").value.trim();
+        if (q.length < 2) return;
+        const box = document.getElementById("cityResults");
+        box.innerHTML = "<div style='font-size:11px;color:var(--text-muted);'>Aranıyor...</div>";
+        try {
+          const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=tr&format=json`);
+          const data = await r.json();
+          const res = data.results || [];
+          if (!res.length) { box.innerHTML = "<div style='font-size:11px;color:var(--text-muted);'>Sonuç bulunamadı.</div>"; return; }
+          box.innerHTML = res.map((c, i) => `<button class="city-item" data-ci="${i}">${c.name}${c.admin1 ? ', ' + c.admin1 : ''}${c.country ? ', ' + c.country : ''}</button>`).join("");
+          box.querySelectorAll(".city-item").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const c = res[parseInt(btn.getAttribute("data-ci"), 10)];
+              state.weather = { city: c.name, lat: c.latitude, lon: c.longitude };
+              saveState();
+              box.innerHTML = "";
+              fetchWeather();
+            });
+          });
+        } catch {
+          box.innerHTML = "<div style='font-size:11px;color:var(--red);'>Arama hatası.</div>";
+        }
+      });
+
+      document.getElementById("btnRefreshAll").addEventListener("click", () => { fetchWeather(); fetchMarkets(); });
+
+      /* ===================== MAIN TICK & INIT ===================== */
+      buildAnalogFace();
+      applyAppearance();
+      updateClock();
+      renderCalendar();
+      loadCalNote();
+      updateCdUi();
+      loadActiveNote();
+      fetchWeather();
+      fetchMarkets();
+
+      setInterval(() => {
+        updateClock();
+        if (cdRunning) {
+          cdRemMs = cdEndTime - Date.now();
+          if (cdRemMs <= 0) {
+            cdRemMs = 0;
+            cdRunning = false;
+            document.getElementById("btnCdToggle").textContent = "Başlat";
+            updateCdUi();
+            startAlarm();
+          } else {
+            updateCdUi();
+          }
+        }
+        if (swRunning) {
+          document.getElementById("swDigits").textContent = fmtSw(swElapsed + (Date.now() - swStart));
+        }
+      }, 60);
+
+      setInterval(fetchMarkets, 30000);
+      setInterval(fetchWeather, 600000);
+    })();
+  </script>
+</body>
+</html>
